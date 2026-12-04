@@ -257,7 +257,7 @@ test('gateway authentication reads only a configured active encrypted credential
   configured='';assert.throws(()=>hub.gatewayKey(),/MISSING/);assert.equal(calls,1);
 });
 test('capture dispatch translates GraphQL enum without rewriting durable source and requires payload evidence',()=>{
-  for (const accepted of [true,false]) {
+  for (const route of ['/graphql','/api/v1/graphql','/api/v1/graphql2']) for (const accepted of [true,false]) {
     let first=true, sent, finished=false, retry;
     const original=JSON.stringify({eventId:'captured-event',kind:'CREATE',source:{table:'incident',recordId:'a'.repeat(32)}});
     const row={getUniqueValue:()=> 'outbox',getValue:()=>original};
@@ -271,7 +271,7 @@ test('capture dispatch translates GraphQL enum without rewriting durable source 
       }}});
     const hub=new context.CatoSyncHub();hub.enabled=()=>true;hub.recoverClaims=()=>{};hub.claim=()=>row;
     hub.sourceCommitted=(work,event)=>{assert.equal(event.source.table,'incident');return true;};
-    hub.property=name=>name==='gateway_url'?'https://fixture.example/graphql':name==='account_id'?'42':'test';hub.gatewayKey=()=> 'inert-fixture-key';
+    hub.property=name=>name==='gateway_url'?'https://fixture.example'+route:name==='account_id'?'42':'test';hub.gatewayKey=()=> 'inert-fixture-key';
     hub.finish=()=>{finished=true;};hub.retry=(work,reason)=>{retry=reason;};
     hub.dispatch();
     assert.equal(sent.variables.event.source.table,'INCIDENT');
@@ -280,6 +280,20 @@ test('capture dispatch translates GraphQL enum without rewriting durable source 
     assert.equal(JSON.parse(row.getValue()).source.table,'incident');
     assert.equal(finished,accepted);
     if(!accepted)assert.equal(retry,'HUB_NOT_ACCEPTED');
+  }
+});
+test('dispatch rejects unsafe gateway URLs before reading credentials or creating a client', () => {
+  for (const url of ['http://fixture.example/graphql', 'https://user:secret@fixture.example/graphql',
+    'https://fixture.example/api/v1/graphql?token=secret', 'https://fixture.example/other/graphql']) {
+    let first=true, retried;
+    const row={getUniqueValue:()=> 'outbox',getValue:()=>JSON.stringify({kind:'CREATE',source:{table:'incident'}})};
+    const context=runtime({GlideRecord:function(){this.addQuery=this.orderBy=this.setLimit=this.query=()=>{};
+      this.next=()=>{const result=first;first=false;return result;};this.getUniqueValue=row.getUniqueValue;},
+      sn_ws:{RESTMessageV2:function(){assert.fail('Must not construct an HTTP client');}}});
+    const hub=new context.CatoSyncHub();hub.enabled=()=>true;hub.recoverClaims=()=>{};hub.claim=()=>row;
+    hub.sourceCommitted=()=>true;hub.property=()=>url;hub.gatewayKey=()=>assert.fail('Must not read credentials');
+    hub.retry=(work,reason)=>{retried=reason;};hub.finish=()=>assert.fail('Must not accept invalid dispatch');
+    hub.dispatch();assert.equal(retried,'DISPATCH_FAILED',url);
   }
 });
 test('Zendesk closure validates and preserves native resolution evidence', () => {
