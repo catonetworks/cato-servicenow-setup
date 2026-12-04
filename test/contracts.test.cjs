@@ -25,6 +25,15 @@ test('sender encodes a CMA Int account variable without floating point conversio
     assert.throws(() => hub.graphqlRequest(event), /INVALID_ACCOUNT_ID/);
   }
 });
+test('managed gateway sends exact string account IDs using the ID scalar', () => {
+  for (const account of ['65184', '9007199254740993', '9223372036854775807']) {
+    const props = {'cato_sync.account_id':account, 'cato_sync.gateway_url':'https://gateway.example/api/v1/graphql'};
+    const hub = new (runtime({gs:{getProperty:name=>props[name]}}).CatoSyncHub)();
+    const request = JSON.parse(hub.graphqlRequest({kind:'CREATE'}));
+    assert.equal(request.variables.accountId,account);
+    assert.ok(request.query.includes('$accountId: ID!'));
+  }
+});
 test('receiver validates identity, typed fields, scope, ordering, and forbidden visibility', () => {
   const r=runtime().CatoSyncRules;
   assert.equal(r.receiver(base,'integration'),base);
@@ -257,7 +266,7 @@ test('gateway authentication reads only a configured active encrypted credential
   configured='';assert.throws(()=>hub.gatewayKey(),/MISSING/);assert.equal(calls,1);
 });
 test('capture dispatch translates GraphQL enum without rewriting durable source and requires payload evidence',()=>{
-  for (const accepted of [true,false]) {
+  for (const route of ['/graphql','/api/v1/graphql','/api/v1/graphql2']) for (const accepted of [true,false]) {
     let first=true, sent, finished=false, retry;
     const original=JSON.stringify({eventId:'captured-event',kind:'CREATE',source:{table:'incident',recordId:'a'.repeat(32)}});
     const row={getUniqueValue:()=> 'outbox',getValue:()=>original};
@@ -271,12 +280,13 @@ test('capture dispatch translates GraphQL enum without rewriting durable source 
       }}});
     const hub=new context.CatoSyncHub();hub.enabled=()=>true;hub.recoverClaims=()=>{};hub.claim=()=>row;
     hub.sourceCommitted=(work,event)=>{assert.equal(event.source.table,'incident');return true;};
-    hub.property=name=>name==='gateway_url'?'https://fixture.example/graphql':name==='account_id'?'42':'test';hub.gatewayKey=()=> 'inert-fixture-key';
+    hub.property=name=>name==='gateway_url'?'https://fixture.example'+route:name==='account_id'?'42':'test';hub.gatewayKey=()=> 'inert-fixture-key';
     hub.finish=()=>{finished=true;};hub.retry=(work,reason)=>{retry=reason;};
     hub.dispatch();
     assert.equal(sent.variables.event.source.table,'INCIDENT');
-    assert.equal(sent.variables.accountId,42);
-    assert.ok(sent.query.includes('$accountId: Int!'));
+    const managed=route.startsWith('/api/');
+    assert.equal(sent.variables.accountId,managed?'42':42);
+    assert.ok(sent.query.includes('$accountId: '+(managed?'ID!':'Int!')));
     assert.equal(JSON.parse(row.getValue()).source.table,'incident');
     assert.equal(finished,accepted);
     if(!accepted)assert.equal(retry,'HUB_NOT_ACCEPTED');

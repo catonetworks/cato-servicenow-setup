@@ -17,9 +17,10 @@ CatoSyncHub.prototype = {
         var account = this.property('account_id');
         if (!/^[1-9][0-9]{0,18}$/.test(account) || (account.length === 19 && account > '9223372036854775807'))
             throw new Error('INVALID_ACCOUNT_ID');
-        var query = 'mutation Accept($accountId: Int!, $event: SyncHubIngestEventInput!) { syncHub(accountId: $accountId) { ingestEvent(input: $event) { event { id result state } } } }';
+        var managed = /\/api\/v1\/graphql2?$/.test(this.property('gateway_url'));
+        var query = 'mutation Accept($accountId: ' + (managed ? 'ID!' : 'Int!') + ', $event: SyncHubIngestEventInput!) { syncHub(accountId: $accountId) { ingestEvent(input: $event) { event { id result state } } } }';
         // Emit the validated integer token directly; Number would round large account IDs.
-        return '{"query":' + JSON.stringify(query) + ',"variables":{"accountId":' + account + ',"event":' + JSON.stringify(event) + '}}';
+        return '{"query":' + JSON.stringify(query) + ',"variables":{"accountId":' + (managed ? JSON.stringify(account) : account) + ',"event":' + JSON.stringify(event) + '}}';
     },
     enabled: function () { return this.property('enabled') === 'true'; },
     integration: function () { return this.property('integration_id'); },
@@ -280,7 +281,7 @@ CatoSyncHub.prototype = {
                 if (!this.sourceCommitted(row, event)) { this.retry(row, 'SOURCE_COMMIT_NOT_PROVEN', 5); continue; }
                 if (event.kind !== 'CREATE' && !this.createAccepted(event.source.recordId)) { this.retry(row, 'CREATE_NOT_ACCEPTED', 5); continue; }
                 var url = this.property('gateway_url');
-                if (!/^https:\/\/[a-zA-Z0-9.-]+\/graphql$/.test(url)) throw new Error('INVALID_GATEWAY_URL');
+                if (!/^https:\/\/[a-zA-Z0-9.-]+\/(?:graphql|api\/v1\/graphql2?)$/.test(url)) throw new Error('INVALID_GATEWAY_URL');
                 if (event.source.table !== 'incident') throw new Error('UNSUPPORTED_SOURCE_TABLE');
                 event.source.table = 'INCIDENT';
                 var message = new sn_ws.RESTMessageV2(); message.setEndpoint(url); message.setHttpMethod('POST'); message.setHttpTimeout(20000);
