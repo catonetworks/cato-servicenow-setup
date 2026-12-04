@@ -116,6 +116,6 @@ While paused, verify gateway connectivity, OAuth receiver access, Incident/priva
 
 Pause capture and hub dispatch, wait for active workers, and back up metadata and the three durable tables. Elevate to `security_admin` and import the reviewed version through the same preview/commit process. Verify the ACLs, end elevation and use ordinary `admin` for Setup. Preserve incident sequences, inbox/outbox rows and delivery identities. The disabled property in the package pauses synchronization after import. Verify it before proceeding.
 
-Use matching sender/gateway versions. The gateway must bind the configured account/integration and implement `syncHub.ingestEvent { event { id result state } }`. Its account argument uses the CMA signed-64-bit `Int!` contract and is emitted as an exact JSON integer.
+Use matching sender/gateway versions. The gateway must bind the configured account/integration and implement `syncHub.ingestEvent { event { id result state } }`. Its account argument uses `ID!`. Configure `account_id` as a positive signed 64-bit decimal; the sender emits its exact string without JavaScript Number conversion. Persisted outbox payloads and source/delivery identities are unchanged.
 
 Active 0.2 marker-based integrations require a separate migration. FAILED and UNCERTAIN inbox rows block later operations on that incident and require investigation. The package has no repair/replay API. Keep tokens, payloads and outbound full-body HTTP logging out of release evidence and normal logs.

@@ -8,30 +8,21 @@ function runtime(extra = {}) {
   return context;
 }
 const base = {schemaVersion:1, integrationId:'integration', deliveryId:'11111111-1111-1111-1111-111111111111', operationId:'22222222-2222-2222-2222-222222222222', recordId:'a'.repeat(32), sequence:1, kind:'PATCH', fields:{priority:4}, expected:{priority:5}};
-test('sender encodes a CMA Int account variable without floating point conversion', () => {
+test('sender encodes an ID account string without floating point conversion', () => {
   let account = '9223372036854775807';
   const hub = new (runtime({gs: {getProperty: () => account}}).CatoSyncHub)();
   const event = {eventId: 'escaped"fixture', fields: {title: 'Title \" and newline\n'}};
   for (const id of ['1', '2147483648', '9007199254740993', '9223372036854775807']) {
     account = id;
     const text = hub.graphqlRequest(event);
-    assert.ok(text.includes('"accountId":' + id + ',"event":'));
+    assert.equal(JSON.parse(text).variables.accountId, id);
     const parsed = JSON.parse(text);
-    assert.ok(parsed.query.includes('$accountId: Int!'));
+    assert.ok(parsed.query.includes('$accountId: ID!'));
     assert.deepEqual(parsed.variables.event, event);
   }
   for (const id of ['invalid-account', '0', '-1', '+1', '01', '1.5', '9223372036854775808', '1,"forged":true']) {
     account = id;
     assert.throws(() => hub.graphqlRequest(event), /INVALID_ACCOUNT_ID/);
-  }
-});
-test('managed gateway sends exact string account IDs using the ID scalar', () => {
-  for (const account of ['65184', '9007199254740993', '9223372036854775807']) {
-    const props = {'cato_sync.account_id':account, 'cato_sync.gateway_url':'https://gateway.example/api/v1/graphql'};
-    const hub = new (runtime({gs:{getProperty:name=>props[name]}}).CatoSyncHub)();
-    const request = JSON.parse(hub.graphqlRequest({kind:'CREATE'}));
-    assert.equal(request.variables.accountId,account);
-    assert.ok(request.query.includes('$accountId: ID!'));
   }
 });
 test('receiver validates identity, typed fields, scope, ordering, and forbidden visibility', () => {
@@ -284,12 +275,25 @@ test('capture dispatch translates GraphQL enum without rewriting durable source 
     hub.finish=()=>{finished=true;};hub.retry=(work,reason)=>{retry=reason;};
     hub.dispatch();
     assert.equal(sent.variables.event.source.table,'INCIDENT');
-    const managed=route.startsWith('/api/');
-    assert.equal(sent.variables.accountId,managed?'42':42);
-    assert.ok(sent.query.includes('$accountId: '+(managed?'ID!':'Int!')));
+    assert.equal(sent.variables.accountId,'42');
+    assert.ok(sent.query.includes('$accountId: ID!'));
     assert.equal(JSON.parse(row.getValue()).source.table,'incident');
     assert.equal(finished,accepted);
     if(!accepted)assert.equal(retry,'HUB_NOT_ACCEPTED');
+  }
+});
+test('dispatch rejects unsafe gateway URLs before reading credentials or creating a client', () => {
+  for (const url of ['http://fixture.example/graphql', 'https://user:secret@fixture.example/graphql',
+    'https://fixture.example/api/v1/graphql?token=secret', 'https://fixture.example/other/graphql']) {
+    let first=true, retried;
+    const row={getUniqueValue:()=> 'outbox',getValue:()=>JSON.stringify({kind:'CREATE',source:{table:'incident'}})};
+    const context=runtime({GlideRecord:function(){this.addQuery=this.orderBy=this.setLimit=this.query=()=>{};
+      this.next=()=>{const result=first;first=false;return result;};this.getUniqueValue=row.getUniqueValue;},
+      sn_ws:{RESTMessageV2:function(){assert.fail('Must not construct an HTTP client');}}});
+    const hub=new context.CatoSyncHub();hub.enabled=()=>true;hub.recoverClaims=()=>{};hub.claim=()=>row;
+    hub.sourceCommitted=()=>true;hub.property=()=>url;hub.gatewayKey=()=>assert.fail('Must not read credentials');
+    hub.retry=(work,reason)=>{retried=reason;};hub.finish=()=>assert.fail('Must not accept invalid dispatch');
+    hub.dispatch();assert.equal(retried,'DISPATCH_FAILED',url);
   }
 });
 test('Zendesk closure validates and preserves native resolution evidence', () => {
