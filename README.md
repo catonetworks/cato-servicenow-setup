@@ -1,18 +1,19 @@
-# Cato ServiceNow setup
+# Cato Sync Hub for ServiceNow
 
-Capture and receiver scripts for ServiceNow incidents synchronized through Sync Hub. Licensed under the [Apache License, Version 2.0](LICENSE). Installation starts disabled. Validate the target ServiceNow release and routing group before rollout.
+Bidirectional incident synchronization through Sync Hub. Version 0.4.0 installs a Global application. Native verification is on ServiceNow Zurich; the planned Australia target requires acceptance on its exact build/patch. Licensed under Apache-2.0.
 
-Version 0.3 targets an ordinary-admin install of a Global application on Zurich. The publisher uses ServiceNow's table creation controls to generate admin-only table ACLs. The runtime keeps source receipts, claims and journal IDs in the three protected application tables. The package adds no fields or ACLs to Incident or Journal Entry.
+Request Cato-assisted onboarding first: Cato must register the backend integration and provide the integration UUID, account ID, gateway URL and gateway API credential. The customer creates the local ServiceNow references and native mappings. See the value-source table in the installation guide.
 
-The ServiceNow receiver accepts version-1 deliveries into an inbox before returning HTTP 202. A scheduled processor applies them in sequence. The acknowledgment covers inbox storage. Application is recorded separately.
+Download the versioned update-set XML from [GitHub Releases](https://github.com/catonetworks/cato-servicenow-setup/releases). Use an installer with `admin` elevated to `security_admin`. Import it through Retrieved Update Sets, preview and commit, then end elevation and use ordinary `admin` to open **Cato Sync Hub → Setup** and **Save → Validate → Enable**. The XML includes the application and table definitions. New installations start paused.
 
-```sh
-npm run build
-npm test
-```
+The app includes three admin-protected durable tables, source capture rules, the authenticated receiver, scheduled workers, and an administrator setup page. Supported operations include incident creation, title, priority, working/hold/resolved states, Zendesk-driven closure, public comments in both directions, and outbound private work notes. Description is copied at creation. Attachments, customer-originated closure/cancellation, private Zendesk notes, reconciliation and replay APIs are outside the supported contract.
 
-[Build the Global application and install it from the Application Repository](docs/installation.md). `build/install.js` is a publisher bootstrap. The application is disabled at first install. Use a dedicated synthetic profile for acceptance. See the [prior native acceptance record](docs/native-acceptance.md) for version 0.2 results.
+**What are Incident mappings?** In Setup, select the customer's existing ServiceNow states and hold reasons so Sync Hub can translate status changes to and from Zendesk. For example, Zendesk Pending becomes ServiceNow On Hold with the Awaiting Caller reason. The priority rows select Impact/Urgency inputs for each ServiceNow priority, and the resolution code supplies the required code when resolving an incident. See [Incident mappings explained](docs/installation.md#what-incident-mappings-mean) for selection guidance, examples and differences between the two systems.
 
-Supported: creation, title, priority, working/hold/resolved states, inbound Zendesk closure, public comments, outbound private work notes. Description is copied only at creation. Attachments, customer-originated closure/cancellation, private Zendesk notes, reconciliation, replay APIs, and production deployment are excluded.
+- [Target installation and where every value comes from](docs/installation.md)
+- [Cato-side provisioning and customer handoff](docs/cato-provisioning.md)
+- [Publisher release procedure](docs/publishing.md)
+- [Acceptance checklist](docs/acceptance.md)
+- [0.4.0 verification and service compatibility](docs/releases/0.4.0-acceptance.md)
 
-Local JavaScript tests cover envelope validation, sequence advancement, exact journal recovery, stale-claim rejection, and PATCH audit matching. The installation guide defines the native release checks.
+Build with `npm run build` using Python 3. Run the regression suite with `npm test` using Node.js. The build produces the importable XML, SHA-256 checksums and manifest, plus the maintainer bootstrap at `build/install.js`. Candidates with outstanding native clean-install or round-trip checks are published as prereleases.
