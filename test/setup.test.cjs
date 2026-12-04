@@ -63,6 +63,22 @@ test('invalid mappings and identity report multiple failures before any property
   assert.ok(result.errors.some(message => message.includes('64-bit')));
   assert.equal(writes.length, 0);
 });
+test('setup accepts managed GraphQL routes and rejects unsafe or unrelated URLs before saving', () => {
+  for (const route of ['/graphql', '/api/v1/graphql', '/api/v1/graphql2']) {
+    const {service, properties} = setup();
+    const input = config(); input.gateway_url = 'https://gateway.example' + route;
+    assert.equal(service.execute('save', input).errors.length, 0, route);
+    assert.equal(properties['cato_sync.gateway_url'], input.gateway_url);
+  }
+  for (const url of ['http://gateway.example/graphql', 'https://user:secret@gateway.example/graphql',
+    'https://gateway.example/graphql?token=secret', 'https://gateway.example/graphql#fragment',
+    'https://gateway.example/other/graphql', 'https://gateway.example/graphql2']) {
+    const {service, writes} = setup();
+    const input = config(); input.gateway_url = url;
+    assert.ok(service.execute('save', input).errors.some(message => message.includes('GraphQL route')), url);
+    assert.equal(writes.length, 0, url);
+  }
+});
 test('Zurich inherited scripting gate is allowed but explicit scripting and data roles are rejected', () => {
   function validate(extraRole, inherited) {
     const {service, context} = setup();
