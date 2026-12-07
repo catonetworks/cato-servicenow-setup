@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // License: https://www.apache.org/licenses/LICENSE-2.0
 (function install() {
+    var packageVersion = /* PACKAGE_VERSION */;
     if (!gs.hasRole('admin')) throw new Error('Setup administrator required');
     var definition = new GlideRecord('sys_db_object');
     if (!definition.get('name', 'u_cato_sync_state')) throw new Error('Create the private application tables first');
@@ -114,6 +115,6 @@
         upsert('sysauto_script', {name: 'Cato Sync ' + method + ' v1'}, {active: true, run_type: 'periodically',
             run_period: '1970-01-01 00:00:05', script: 'new CatoSyncHub().' + method + '();'});
     });
-    upsert('sys_properties', {name: 'cato_sync.package_version'}, {value: '0.4.0', type: 'string'});
-    gs.info('Cato Sync 0.4.0 installed DISABLED. Verify source abort and commit evidence before enabling.');
+    upsert('sys_properties', {name: 'cato_sync.package_version'}, {value: packageVersion, type: 'string'});
+    gs.info('Cato Sync ' + packageVersion + ' installed DISABLED. Verify source abort and commit evidence before enabling.');
 })();

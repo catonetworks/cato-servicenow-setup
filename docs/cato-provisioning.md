@@ -1,6 +1,6 @@
 # Cato-side provisioning and customer handoff
 
-Applies to the ServiceNow 0.4.0 installer. This checklist is for the Cato operator coordinating deployment, Zendesk administration and customer onboarding. It does not perform provisioning or define a new public API.
+Applies to the ServiceNow 0.4.1 installer. Version 0.4.1 is a prerelease pending exact-package native acceptance. This checklist is for the Cato operator coordinating deployment, Zendesk administration and customer onboarding. It does not perform provisioning or define a new public API.
 
 ## Current delivery boundary
 

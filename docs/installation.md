@@ -1,8 +1,10 @@
 # Customer installation from a GitHub Release
 
-Download `cato-sync-hub-0.4.0.xml` and `SHA256SUMS` from the approved [GitHub release](https://github.com/catonetworks/cato-servicenow-setup/releases). Compare the XML file's SHA-256 with the supplied checksum. Release candidates are marked as prereleases and describe outstanding native checks.
+Download `cato-sync-hub-0.4.1.xml` and `SHA256SUMS` from the approved [GitHub release](https://github.com/catonetworks/cato-servicenow-setup/releases). Compare the XML file's SHA-256 with the supplied checksum. Release candidates are marked as prereleases and describe outstanding native checks.
 
 The XML contains the Global application, three standalone private tables and their columns, thirteen admin-only ACLs and role mappings, four Script Includes, three Business Rules, the Scripted REST API and operation, two workers, the Setup page and navigator entries, and two default properties. The package contains configuration metadata. Credentials, users, routing groups, customer settings and durable rows stay in their owning environments.
+
+Version 0.4.1 includes managed GraphQL route and account-ID fixes. It is published as a prerelease because the exact 0.4.1 package has not been imported or upgraded on a native target. See [0.4.1 validation](releases/0.4.1-acceptance.md).
 
 ## Installation permissions and target release
 
@@ -16,7 +18,7 @@ The customer plans to use **ServiceNow Australia**. The 0.4.0 native installatio
 
 **The integration UUID is provided by Cato after Cato registers your integration.** Request Sync Hub onboarding from the Cato contact arranging your rollout. Receive the completed connection handoff described below before enabling synchronization. Generating a UUID yourself, importing this XML, or creating a ServiceNow credential does not register an integration in Cato.
 
-Version 0.4.0 supplies the ServiceNow component. It does not provide a customer-facing provisioning screen or setup API. Cato must separately prepare a compatible gateway/service, account authorization, backend integration, secrets and Zendesk routing/callbacks. The [Cato-side provisioning checklist](cato-provisioning.md) identifies the required work and the current managed-provisioning gap. If Cato cannot confirm that preparation is complete, keep synchronization paused.
+Version 0.4.1 supplies the ServiceNow component. It does not provide a customer-facing provisioning screen or setup API. Cato must separately prepare a compatible gateway/service, account authorization, backend integration, secrets and Zendesk routing/callbacks. The [Cato-side provisioning checklist](cato-provisioning.md) identifies the required work and the current managed-provisioning gap. If Cato cannot confirm that preparation is complete, keep synchronization paused.
 
 The sequence is: **request onboarding → import XML while paused → prepare ServiceNow receiver/OAuth → Cato completes backend registration and returns connection values → configure Setup → joint validation → coordinated Enable**. XML import and local preparation can proceed while Cato prepares its service.
 
@@ -53,7 +55,7 @@ The customer supplies Cato the ServiceNow HTTPS origin and receiver endpoint `<S
 
 1. Sign in as the customer installation administrator with `admin`, then use **Elevate Roles → security_admin**. Use this elevated session to import the package and verify its security metadata. Follow the receiving instance’s change-control policy.
 2. Open **System Update Sets → Retrieved Update Sets** and select **Import Update Set from XML**.
-3. Choose `cato-sync-hub-0.4.0.xml`, then select **Upload**. Open **Cato Sync Hub 0.4.0** in state Loaded.
+3. Choose `cato-sync-hub-0.4.1.xml`, then select **Upload**. Open **Cato Sync Hub 0.4.1** in state Loaded.
 4. Select **Preview Update Set**. Review and resolve every preview problem by comparing the proposed update with the target configuration. Re-preview after any resolution. Preserve all required app, table and ACL definitions.
 5. Select **Commit Update Set** after preview succeeds. Review the commit log and confirm the final state is Committed. Committing requires `admin`.
 6. Verify the packaged ACLs and role mappings, then end `security_admin` elevation. Open **Cato Sync Hub → Setup** as ordinary `admin`. Confirm synchronization is paused. The app and table definitions are installed by the update set.

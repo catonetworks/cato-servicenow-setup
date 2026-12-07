@@ -1,6 +1,6 @@
 # Cato Sync Hub for ServiceNow
 
-Bidirectional incident synchronization through Sync Hub. Version 0.4.0 installs a Global application. Native verification is on ServiceNow Zurich; the planned Australia target requires acceptance on its exact build/patch. Licensed under Apache-2.0.
+Bidirectional incident synchronization through Sync Hub. Version 0.4.1 installs a Global application. The 0.4.1 package is a prerelease pending native package import/upgrade acceptance. The 0.4.0 baseline was verified on ServiceNow Zurich; the planned Australia target requires acceptance on its exact build/patch. Licensed under Apache-2.0.
 
 Request Cato-assisted onboarding first: Cato must register the backend integration and provide the integration UUID, account ID, gateway URL and gateway API credential. The customer creates the local ServiceNow references and native mappings. See the value-source table in the installation guide.
 
@@ -14,6 +14,7 @@ The app includes three admin-protected durable tables, source capture rules, the
 - [Cato-side provisioning and customer handoff](docs/cato-provisioning.md)
 - [Publisher release procedure](docs/publishing.md)
 - [Acceptance checklist](docs/acceptance.md)
+- [0.4.1 fixes and validation](docs/releases/0.4.1-acceptance.md)
 - [0.4.0 verification and service compatibility](docs/releases/0.4.0-acceptance.md)
 
 Build with `npm run build` using Python 3. Run the regression suite with `npm test` using Node.js. The build produces the importable XML, SHA-256 checksums and manifest, plus the maintainer bootstrap at `build/install.js`. Candidates with outstanding native clean-install or round-trip checks are published as prereleases.
