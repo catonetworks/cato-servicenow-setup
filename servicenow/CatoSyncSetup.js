@@ -53,7 +53,7 @@ CatoSyncSetup.prototype = {
         check(/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(config.integration_id), 'Integration ID must be a UUID.');
         check(/^[1-9][0-9]{0,18}$/.test(config.account_id) && (config.account_id.length < 19 || config.account_id <= '9223372036854775807'), 'Account ID must be a positive signed 64-bit integer.');
         check(/^https:\/\/[a-zA-Z0-9.-]+$/.test(config.instance_origin), 'Instance origin must be HTTPS without a path or trailing slash.');
-        check(/^https:\/\/[a-zA-Z0-9.-]+\/graphql$/.test(config.gateway_url), 'Gateway URL must be HTTPS and end in /graphql.');
+        check(/^https:\/\/[a-zA-Z0-9.-]+\/(?:graphql|api\/v1\/graphql2?)$/.test(config.gateway_url), 'Gateway URL must use HTTPS and a supported GraphQL route (/graphql, /api/v1/graphql or /api/v1/graphql2).');
         check(['group', 'group-and-title'].indexOf(config.capture_mode) >= 0, 'Choose a routing mode.');
         check(config.capture_mode !== 'group-and-title' || Boolean(config.title_prefix.trim()), 'Title prefix is required for title filtering.');
         check(Boolean(this._reference('sys_user_group', config.assignment_group)), 'Select an active assignment group.');
