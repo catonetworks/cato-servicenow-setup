@@ -33,7 +33,7 @@
             if (!/^[a-f0-9]{32}$/.test(property('assignment_group')) || !states.NEW || !priorities['5']
                 || !priorities['5'].impact || !priorities['5'].urgency) throw new Error('FIXTURE_NOT_CONFIGURED');
             incident.initialize();
-            incident.setValue('sys_id', id);
+            incident.setNewGuidValue(id);
             incident.setValue('correlation_id', owner);
             incident.setValue('assignment_group', property('assignment_group'));
             incident.setValue('short_description', (property('title_prefix') || '[SYNC-HUB]') + ' StackCato live ' + input.requestId);

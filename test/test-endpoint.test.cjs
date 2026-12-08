@@ -17,11 +17,13 @@ function fixture() {
     constructor(table) { this.table = table; this.filters = []; }
     get(key, value) { this.row = database[this.table].find(row => String(row[value === undefined ? 'sys_id' : key]) === String(value === undefined ? key : value)); return !!this.row; }
     initialize() { this.row = {}; }
-    setValue(key, value) { this.row[key] = value; }
+    setValue(key, value) { if (key !== 'sys_id') this.row[key] = value; }
+    setNewGuidValue(value) { this.row.sys_id = value; }
     getValue(key) { return this.row[key] ?? ''; }
     getUniqueValue() { return this.row.sys_id; }
     insert() {
       assert.equal(this.table, 'incident'); inserts++;
+      if (!this.row.sys_id) this.row.sys_id = crypto.randomUUID().replace(/-/g, '');
       this.row.number = 'INC-TEST'; this.row.priority = '5'; database.incident.push(this.row);
       const event = {schemaVersion: 1, integrationId: properties['cato_sync.integration_id'],
         eventId: 'native:' + crypto.randomUUID(), kind: 'CREATE', occurredAt: '2026-01-01T00:00:00Z',
@@ -70,9 +72,10 @@ test('test endpoint rejects foreign targets and arbitrary incident fields', () =
   }
 });
 test('each new request creates a native incident and returns its exact captured transport envelope', () => {
-  const f = fixture(); const first = f.call(f.input()); const second = f.call(f.input());
+  const f = fixture(); const input = f.input(); const first = f.call(input); const second = f.call(f.input());
   assert.equal(first.status, 201); assert.equal(second.status, 201); assert.equal(f.inserts(), 2);
   assert.notEqual(first.body.incident.id, second.body.incident.id);
+  assert.equal(first.body.incident.id, input.requestId.replace(/-/g, ''));
   const captured = JSON.parse(f.database.u_cato_sync_outbox[0].u_payload); captured.source.table = 'INCIDENT';
   assert.deepEqual(first.body.event, captured);
 });
