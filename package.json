@@ -4,6 +4,7 @@
   "private": true,
   "type": "commonjs",
   "scripts": {
+    "build:test-endpoint": "node test-support/build-installer.cjs",
     "test": "node --test test/*.test.cjs && python3 -m unittest discover -s test -p '*_test.py'",
     "build": "python3 scripts/build-installer.py && python3 scripts/build-update-set.py"
   },
