@@ -8,7 +8,7 @@ CatoSyncSetup.prototype = {
     _read: function () {
         var config = {};
         this._keys().forEach(function (key) { config[key] = String(gs.getProperty('cato_sync.' + key, '')); });
-        config.capture_mode = config.capture_mode || 'group-and-title';
+        config.capture_mode = config.capture_mode || (config.assignment_group ? 'group-and-title' : 'group');
         config.title_prefix = config.title_prefix || '[SYNC-HUB]';
         return config;
     },

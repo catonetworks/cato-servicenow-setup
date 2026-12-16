@@ -33,6 +33,11 @@ function catoSetupSelect(id, choices, selected) {
         select.add(new Option('Unavailable saved value (' + selected + ')', String(selected)));
     select.value = selected === undefined ? '' : String(selected);
 }
+function catoSetupUpdateTitleFilter() {
+    var filterByTitle = document.getElementById('capture_mode').value === 'group-and-title';
+    document.getElementById('title-filter').hidden = !filterByTitle;
+    document.getElementById('title_prefix').disabled = !filterByTitle;
+}
 function catoSetupLoad() {
     catoSetupCall('load', {}, function (model) {
         if (!model.config) throw new Error('Configuration unavailable');
@@ -40,6 +45,7 @@ function catoSetupLoad() {
         try { states = JSON.parse(config.state_profile) || {}; } catch (error) {}
         try { priorities = JSON.parse(config.priority_profile) || {}; } catch (error) {}
         catoSetupKeys.forEach(function (key) { document.getElementById(key).value = config[key]; });
+        catoSetupUpdateTitleFilter();
         Object.keys(model.labels).forEach(function (key) {
             var display = document.getElementById('sys_display.' + key);
             if (display) display.value = model.labels[key];

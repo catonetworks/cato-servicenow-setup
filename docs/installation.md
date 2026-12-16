@@ -1,10 +1,10 @@
 # Customer installation from a GitHub Release
 
-Download `cato-sync-hub-0.4.1.xml` and `SHA256SUMS` from the approved [GitHub release](https://github.com/catonetworks/cato-servicenow-setup/releases). Compare the XML file's SHA-256 with the supplied checksum. Release candidates are marked as prereleases and describe outstanding native checks.
+Download `cato-sync-hub-0.5.0.xml` and `SHA256SUMS` from the approved [GitHub release](https://github.com/catonetworks/cato-servicenow-setup/releases). Compare the XML file's SHA-256 with the supplied checksum. Release candidates are marked as prereleases and describe outstanding native checks.
 
 The XML contains the Global application, three standalone private tables and their columns, thirteen admin-only ACLs and role mappings, four Script Includes, three Business Rules, the Scripted REST API and operation, two workers, the Setup page and navigator entries, and two default properties. The package contains configuration metadata. Credentials, users, routing groups, customer settings and durable rows stay in their owning environments.
 
-Version 0.4.1 includes managed GraphQL route and account-ID fixes. It is published as a prerelease because the exact 0.4.1 package has not been imported or upgraded on a native target. See [0.4.1 validation](releases/0.4.1-acceptance.md).
+Version 0.5.0 exposes assignment-group selection and trigger conditions together in Setup. New setups default to assignment-group routing. It is published as a prerelease because the exact 0.5.0 package has not been imported or upgraded on a native target. See [0.5.0 validation](releases/0.5.0-acceptance.md).
 
 ## Installation permissions and target release
 
@@ -18,7 +18,7 @@ The customer plans to use **ServiceNow Australia**. The 0.4.0 native installatio
 
 **The integration UUID is provided by Cato after Cato registers your integration.** Request Sync Hub onboarding from the Cato contact arranging your rollout. Receive the completed connection handoff described below before enabling synchronization. Generating a UUID yourself, importing this XML, or creating a ServiceNow credential does not register an integration in Cato.
 
-Version 0.4.1 supplies the ServiceNow component. It does not provide a customer-facing provisioning screen or setup API. Cato must separately prepare a compatible gateway/service, account authorization, backend integration, secrets and Zendesk routing/callbacks. The [Cato-side provisioning checklist](cato-provisioning.md) identifies the required work and the current managed-provisioning gap. If Cato cannot confirm that preparation is complete, keep synchronization paused.
+Version 0.5.0 supplies the ServiceNow component. It does not provide a customer-facing provisioning screen or setup API. Cato must separately prepare a compatible gateway/service, account authorization, backend integration, secrets and Zendesk routing/callbacks. The [Cato-side provisioning checklist](cato-provisioning.md) identifies the required work and the current managed-provisioning gap. If Cato cannot confirm that preparation is complete, keep synchronization paused.
 
 The sequence is: **request onboarding → import XML while paused → prepare ServiceNow receiver/OAuth → Cato completes backend registration and returns connection values → configure Setup → joint validation → coordinated Enable**. XML import and local preparation can proceed while Cato prepares its service.
 
@@ -33,8 +33,8 @@ The sequence is: **request onboarding → import XML while paused → prepare Se
 | Assignment group | **Customer ServiceNow administrator**, using the target instance’s Groups records | Create or select the active group that should route incidents to Cato. Agree its use with the incident process owner. |
 | API key credential | **Customer ServiceNow administrator** creates a native API Key Credential using the gateway API key **securely supplied by Cato** | Store the key in the native credential record with header `x-api-key`, then select that record. The form stores only its reference. A general CMA key must not be assumed to work without Cato confirming this gateway’s authorization. |
 | OAuth receiver user | **Customer ServiceNow administrator**, using the target instance’s Users records after XML import installs `cato_sync.receiver` | Create the dedicated active web-service-only user and select it. Prepare the OAuth application separately as described below. |
-| Routing mode | **Customer incident process owner** and ServiceNow administrator | Choose assignment-group routing, or group plus a title prefix. Existing effective routing is retained on upgrade. |
-| Optional title filter | **Customer incident process owner** | Choose the prefix for group-and-title routing. The displayed `[SYNC-HUB]` default is a filter value to review, not an integration ID. |
+| Routing mode | **Customer incident process owner** and ServiceNow administrator | Under Incident routing, choose Assignment group only to sync eligible incidents in the selected group without a title prefix. New setups default to this mode. Existing effective routing is retained on upgrade. |
+| Optional title filter | **Customer incident process owner** | Shown when Assignment group and title prefix is selected. Enter the required title prefix for that mode. |
 | New / In Progress / On Hold / Resolved / Closed mappings | **Customer ServiceNow administrator**, from the Setup page’s native Incident/Task state choices | Select the five corresponding values. Closed must be a distinct native state. |
 | Awaiting Caller / Vendor / Change mappings | **Customer ServiceNow administrator**, from native Incident hold-reason choices | Select the three supported reasons. Cato must also enable Zendesk’s optional On-hold status for Vendor/Change delivery. |
 | Priority rows 1–5: impact and urgency | **Customer ServiceNow administrator**, from native choices and the target’s priority calculation rules | Select inputs for each row and test that the native result is exactly 1, 2, 3, 4 or 5 as intended. Do not copy another instance’s inputs without checking them. |
@@ -42,6 +42,8 @@ The sequence is: **request onboarding → import XML while paused → prepare Se
 | External-check confirmation | **Joint Cato/customer validation results**, not a supplied configuration value | Check only after the connection, receiver/API restrictions, five priority derivations and Zendesk On-hold prerequisites pass. |
 
 The current form labels the first field **Integration UUID**. Read it as **Integration ID — provided by Cato**. None of these fields is filled from GitHub automatically.
+
+To route incidents assigned to **Cato Team**, select that active group under **Incident routing** and choose **Assignment group only**. Save while synchronization is paused. This mode accepts incident titles without the `[SYNC-HUB]` prefix. The first captured incident must be in the mapped New state.
 
 ## The two directions use separate credentials
 
@@ -55,7 +57,7 @@ The customer supplies Cato the ServiceNow HTTPS origin and receiver endpoint `<S
 
 1. Sign in as the customer installation administrator with `admin`, then use **Elevate Roles → security_admin**. Use this elevated session to import the package and verify its security metadata. Follow the receiving instance’s change-control policy.
 2. Open **System Update Sets → Retrieved Update Sets** and select **Import Update Set from XML**.
-3. Choose `cato-sync-hub-0.4.1.xml`, then select **Upload**. Open **Cato Sync Hub 0.4.1** in state Loaded.
+3. Choose `cato-sync-hub-0.5.0.xml`, then select **Upload**. Open **Cato Sync Hub 0.5.0** in state Loaded.
 4. Select **Preview Update Set**. Review and resolve every preview problem by comparing the proposed update with the target configuration. Re-preview after any resolution. Preserve all required app, table and ACL definitions.
 5. Select **Commit Update Set** after preview succeeds. Review the commit log and confirm the final state is Committed. Committing requires `admin`.
 6. Verify the packaged ACLs and role mappings, then end `security_admin` elevation. Open **Cato Sync Hub → Setup** as ordinary `admin`. Confirm synchronization is paused. The app and table definitions are installed by the update set.
