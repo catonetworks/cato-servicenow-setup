@@ -1,10 +1,10 @@
 # Customer installation from a GitHub Release
 
-Download `cato-sync-hub-0.5.0.xml` and `SHA256SUMS` from the approved [GitHub release](https://github.com/catonetworks/cato-servicenow-setup/releases). Compare the XML file's SHA-256 with the supplied checksum. Release candidates are marked as prereleases and describe outstanding native checks.
+Download `cato-sync-hub-0.5.0.xml` and `SHA256SUMS` from the approved [GitHub release](https://github.com/catonetworks/cato-servicenow-setup/releases). Compare the XML file's SHA-256 with the supplied checksum. Version 0.5.0 is a stable release. Review its validation record for completed and pending checks.
 
 The XML contains the Global application, three standalone private tables and their columns, thirteen admin-only ACLs and role mappings, four Script Includes, three Business Rules, the Scripted REST API and operation, two workers, the Setup page and navigator entries, and two default properties. The package contains configuration metadata. Credentials, users, routing groups, customer settings and durable rows stay in their owning environments.
 
-Version 0.5.0 exposes assignment-group selection and trigger conditions together in Setup. New setups default to assignment-group routing. It is published as a prerelease because the exact 0.5.0 package has not been imported or upgraded on a native target. See [0.5.0 validation](releases/0.5.0-acceptance.md).
+Version 0.5.0 exposes assignment-group selection and trigger conditions together in Setup. New setups default to assignment-group routing. It is published as a stable release. Native import and upgrade acceptance for the exact 0.5.0 package remain pending. See [0.5.0 validation](releases/0.5.0-acceptance.md).
 
 ## Installation permissions and target release
 

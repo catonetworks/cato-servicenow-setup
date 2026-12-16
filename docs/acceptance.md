@@ -29,4 +29,4 @@ Record app/version, source commit, installer checksum, target ServiceNow release
 - Import and commit the candidate, open Setup, verify loaded settings/effective routing and validate. Verify preserved queue identities and sequence numbers, then enable after the external checks pass.
 - Repeat the bidirectional round trip. Confirm no credentials or customer payloads appear in logs or release metadata.
 
-Local test success is recorded separately from native results. Publish the release after native clean-install and upgrade checks pass.
+Record local test success and native results separately. Version 0.5.0 is a stable release with native clean-install, upgrade and round-trip acceptance pending. Update the validation record as those checks are completed.
