@@ -40,12 +40,12 @@ function config() {
     priority_profile: JSON.stringify(Object.fromEntries([1, 2, 3, 4, 5].map(priority => [priority, {impact: '2', urgency: '3'}])))
   };
 }
-test('fresh setup prefills the origin and retains the historical default routing', () => {
+test('fresh setup prefills the origin and defaults to assignment-group routing', () => {
   const {service} = setup({'glide.servlet.uri': 'https://customer.example/'});
   const model = service.view();
   assert.equal(model.enabled, false);
   assert.equal(model.config.instance_origin, 'https://customer.example');
-  assert.equal(model.config.capture_mode, 'group-and-title');
+  assert.equal(model.config.capture_mode, 'group');
   assert.equal(model.config.title_prefix, '[SYNC-HUB]');
 });
 test('existing 0.3.3 configuration loads without rewriting settings or durable data', () => {
@@ -54,6 +54,60 @@ test('existing 0.3.3 configuration loads without rewriting settings or durable d
   const {service, writes} = setup(properties);
   assert.deepEqual(JSON.parse(JSON.stringify(service.view().config)), config());
   assert.equal(writes.length, 0);
+});
+test('Setup preserves explicit title routing before a group is selected', () => {
+  const {service} = setup({'cato_sync.capture_mode': 'group-and-title'});
+  assert.equal(service.view().config.capture_mode, 'group-and-title');
+});
+test('Setup defaults a new group selection to group-only and preserves existing title filtering', () => {
+  const catoTeam = 'a'.repeat(32);
+  const properties = Object.fromEntries(Object.entries(config())
+    .filter(([key]) => key !== 'capture_mode' && key !== 'assignment_group')
+    .map(([key, value]) => ['cato_sync.' + key, value]));
+  const {service} = setup(properties);
+  const elements = new Map();
+  function getElementById(id) {
+    if (!elements.has(id)) elements.set(id, {add() {}, appendChild() {}});
+    return elements.get(id);
+  }
+  const client = vm.createContext({
+    document: {getElementById, createElement: () => ({})},
+    Option: function () {},
+    addLoadEvent: callback => callback(),
+    GlideAjax: function () {
+      const params = {};
+      this.addParam = (key, value) => { params[key] = value; };
+      this.getXMLAnswer = callback => {
+        const action = params.sysparm_action;
+        const result = action === 'load' ? service.view() : service.execute(action, JSON.parse(params.sysparm_config));
+        callback(JSON.stringify(result));
+      };
+    }
+  });
+  vm.runInContext(fs.readFileSync('servicenow/setup-client.js', 'utf8'), client);
+
+  assert.equal(getElementById('capture_mode').value, 'group');
+  assert.equal(getElementById('title-filter').hidden, true);
+  assert.equal(getElementById('title_prefix').disabled, true);
+  getElementById('assignment_group').value = catoTeam;
+  getElementById('title_prefix').value = '';
+  client.catoSetupAction('save');
+  assert.equal(properties['cato_sync.assignment_group'], catoTeam);
+  assert.equal(properties['cato_sync.capture_mode'], 'group');
+  assert.equal(properties['cato_sync.title_prefix'], '');
+
+  delete properties['cato_sync.capture_mode'];
+  client.catoSetupLoad();
+  assert.equal(getElementById('assignment_group').value, catoTeam);
+  assert.equal(getElementById('capture_mode').value, 'group-and-title');
+  assert.equal(getElementById('title-filter').hidden, false);
+  assert.equal(getElementById('title_prefix').disabled, false);
+
+  getElementById('capture_mode').value = 'group';
+  client.catoSetupUpdateTitleFilter();
+  assert.equal(getElementById('title-filter').hidden, true);
+  client.catoSetupAction('save');
+  assert.equal(properties['cato_sync.capture_mode'], 'group');
 });
 test('invalid mappings and identity report multiple failures before any property write', () => {
   const {service, writes} = setup();
